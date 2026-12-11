@@ -3,56 +3,113 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>星屿</title>
+<title>XYZING LIFE</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body {
-    min-height:100dvh; display:flex; align-items:center; justify-content:center;
-    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:#fff;
-    background:linear-gradient(160deg,#0b1026 0%,#1b2a52 45%,#3a5a8c 75%,#7fa8c9 100%);
-    overflow:hidden;
-  }
-  .orb { position:absolute; border-radius:50%; filter:blur(60px); opacity:.55; }
-  .orb.a { width:340px;height:340px;background:#5b8cff;top:-90px;left:-70px; }
-  .orb.b { width:280px;height:280px;background:#b388ff;bottom:-80px;right:-60px; }
-  .orb.c { width:180px;height:180px;background:#ffd9a0;top:55%;left:65%;opacity:.35; }
-  .card {
-    position:relative; text-align:center; padding:52px 64px; border-radius:32px;
-    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.28);
-    backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
-    box-shadow:0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.45);
-    max-width:min(92vw,560px);
-  }
-  h1 { font-size:44px; letter-spacing:.35em; text-indent:.35em; font-weight:600; }
-  .sub { margin-top:10px; font-size:14px; letter-spacing:.5em; text-indent:.5em; opacity:.75; }
-  .clock { margin-top:34px; font-size:56px; font-weight:200; font-variant-numeric:tabular-nums; letter-spacing:.06em; }
-  .date { margin-top:8px; font-size:15px; opacity:.8; letter-spacing:.15em; }
-  .greet { margin-top:26px; font-size:16px; opacity:.92; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{min-height:100dvh;background:#0d0d2b;color:#fff;overflow:hidden;
+    font-family:"Courier New",ui-monospace,monospace;user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+  .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;
+    padding:18px 22px;font-weight:bold;letter-spacing:.15em;font-size:15px;
+    text-shadow:2px 2px 0 #000;z-index:2}
+  .hud .coin{color:#ffd83d}
+  .title{position:fixed;top:16%;left:0;right:0;text-align:center;z-index:2;pointer-events:none}
+  .title h1{font-size:clamp(38px,10vw,84px);letter-spacing:.08em;color:#ffd83d;
+    text-shadow:4px 4px 0 #e52521,8px 8px 0 #000}
+  .title p{margin-top:14px;font-size:clamp(13px,3.4vw,18px);letter-spacing:.55em;text-indent:.55em;
+    color:#7df9ff;text-shadow:2px 2px 0 #000}
+  .start{position:fixed;bottom:24%;left:0;right:0;text-align:center;z-index:2;
+    font-size:clamp(15px,4vw,20px);font-weight:bold;letter-spacing:.3em;text-indent:.3em;
+    color:#fff;text-shadow:2px 2px 0 #000;animation:blink 1.1s steps(1) infinite;pointer-events:none}
+  @keyframes blink{50%{opacity:0}}
+  .tip{position:fixed;bottom:18px;left:0;right:0;text-align:center;z-index:2;
+    font-size:13px;letter-spacing:.2em;color:#b8c6ff;text-shadow:1px 1px 0 #000;pointer-events:none}
 </style>
 </head>
 <body>
-  <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
-  <main class="card">
-    <h1>星屿</h1>
-    <div class="sub">NOVA</div>
-    <div class="clock" id="clock">--:--:--</div>
-    <div class="date" id="date"></div>
-    <div class="greet" id="greet"></div>
-  </main>
+<canvas id="game"></canvas>
+<div class="hud"><span id="clock">--:--:--</span><span class="coin">● <span id="score">0</span></span></div>
+<div class="title"><h1>XYZING<br>LIFE</h1><p>像素冒险开始</p></div>
+<div class="start" id="start">▶ PRESS START</div>
+<div class="tip">点屏幕跳跃 · 吃金币</div>
 <script>
-  const week = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
-  function tick(){
-    const n = new Date(), p = x => String(x).padStart(2,"0");
-    document.getElementById("clock").textContent = p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds());
-    document.getElementById("date").textContent =
-      n.getFullYear()+" 年 "+(n.getMonth()+1)+" 月 "+n.getDate()+" 日 · "+week[n.getDay()];
-    const h = n.getHours();
-    document.getElementById("greet").textContent =
-      h<6 ? "夜深了，星星还亮着。" : h<9 ? "早上好，新的一天开始了。" :
-      h<12 ? "上午好，阳光正好。" : h<14 ? "中午好，歇一会儿。" :
-      h<18 ? "下午好，慢慢来。" : h<22 ? "晚上好，灯火已亮。" : "夜深了，早点休息。";
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+let W,H,groundY,px=4;
+function resize(){W=cv.width=Math.ceil(innerWidth/px);H=cv.height=Math.ceil(innerHeight/px);groundY=H-26;}
+resize();addEventListener('resize',resize);
+// deterministic stars
+const stars=[];let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+for(let i=0;i<110;i++)stars.push({x:rnd(),y:rnd()*.62,s:rnd()<.18?2:1,tw:rnd()*6.28});
+const hills=[];for(let i=0;i<40;i++)hills.push(6+Math.floor(rnd()*16));
+let t=0,score=0,started=false;
+const hero={x:26,y:0,vy:0,jumping:false};
+const coins=[];let coinTimer=0;
+function spawnCoin(){coins.push({x:W+6,y:groundY-14-Math.floor(Math.random()*22),got:false});}
+function jump(){if(!started){started=true;document.getElementById('start').style.display='none';}
+  if(!hero.jumping){hero.vy=-3.4;hero.jumping=true;}}
+addEventListener('pointerdown',jump);
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}});
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+function drawHero(x,y){
+  const leg=hero.jumping?1:(Math.floor(t/7)%2);
+  rect(x+2,y-14,7,6,'#ffcf9e');          // face
+  rect(x+1,y-16,9,3,'#e52521');          // cap
+  rect(x+8,y-14,4,2,'#e52521');          // cap brim
+  rect(x+6,y-11,2,2,'#222');             // eye
+  rect(x+2,y-8,7,5,'#2456e6');           // overalls
+  rect(x,y-8,2,4,'#e52521');rect(x+9,y-8,2,4,'#e52521'); // arms
+  if(leg){rect(x+2,y-3,3,3,'#2456e6');rect(x+6,y-2,3,2,'#2456e6');}
+  else{rect(x+1,y-3,3,3,'#2456e6');rect(x+7,y-3,3,3,'#2456e6');}
+  rect(x+1,y,4,1,'#7a3b12');rect(x+6,y,4,1,'#7a3b12');   // shoes
+}
+function frame(){
+  t++;
+  // sky bands
+  const bands=['#0d0d2b','#141448','#1d1d63','#2a2a7d'];
+  bands.forEach((c,i)=>rect(0,Math.floor(H*i/4),W,Math.ceil(H/4)+1,c));
+  stars.forEach(s=>{if(Math.sin(t*.05+s.tw)>-.6)rect(s.x*W,s.y*H,s.s,s.s,'#fff');});
+  // pixel moon
+  const mx=W-42,my=22;
+  rect(mx+3,my,10,2,'#ffeeb0');rect(mx+1,my+2,14,10,'#ffeeb0');rect(mx+3,my+12,10,2,'#ffeeb0');
+  rect(mx+4,my+4,3,3,'#e8d488');rect(mx+9,my+8,2,2,'#e8d488');
+  // hills (scrolling)
+  ctx.fillStyle='#173a2e';
+  for(let x=0;x<W;x+=6){const i=Math.floor((x+Math.floor(t*.25))/6)%40;
+    ctx.fillRect(x,groundY-hills[i],6,hills[i]);}
+  // ground
+  rect(0,groundY,W,H-groundY,'#8a4b1f');
+  rect(0,groundY,W,4,'#2fae4e');
+  for(let x=-(Math.floor(t*1.2)%12);x<W;x+=12){rect(x,groundY+7,5,2,'#6e3a16');rect(x+6,groundY+14,5,2,'#6e3a16');}
+  // bricks + question block
+  const bx=W-Math.floor((t*1.2)%(W+90));
+  if(bx>-30&&bx<W){rect(bx,groundY-34,12,12,'#c8552a');rect(bx,groundY-34,12,2,'#8a3416');
+    rect(bx+14,groundY-34,12,12,'#f8a020');rect(bx+18,groundY-31,4,4,'#fff');rect(bx+19,groundY-25,2,2,'#fff');
+    rect(bx+28,groundY-34,12,12,'#c8552a');rect(bx+28,groundY-34,12,2,'#8a3416');}
+  // pipe
+  const pipeX=W-Math.floor(((t*1.2)+W*.55)%(W+90));
+  if(pipeX>-24&&pipeX<W){rect(pipeX,groundY-18,18,18,'#1f9e43');rect(pipeX-2,groundY-22,22,5,'#27c454');
+    rect(pipeX+3,groundY-17,3,17,'#57e07e');}
+  // coins
+  if(started&&++coinTimer>75){coinTimer=0;spawnCoin();}
+  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.x-=1.2;
+    if(c.x<-8){coins.splice(i,1);continue;}
+    const bob=Math.sin(t*.12+i)*1.5, squeeze=Math.abs(Math.sin(t*.09+i))<.35;
+    if(squeeze)rect(c.x+2,c.y+bob,2,8,'#ffd83d');
+    else{rect(c.x,c.y+1+bob,6,6,'#ffd83d');rect(c.x+2,c.y+2+bob,2,4,'#fff3b0');}
+    const hy=groundY+hero.y;
+    if(!c.got&&Math.abs(c.x-(hero.x+3))<9&&Math.abs(c.y+bob-(hy-9))<11){
+      c.got=true;score++;document.getElementById('score').textContent=score;coins.splice(i,1);}
   }
-  tick(); setInterval(tick,1000);
+  // hero physics
+  if(hero.jumping){hero.y+=hero.vy;hero.vy+=.22;
+    if(hero.y>=0){hero.y=0;hero.jumping=false;hero.vy=0;}}
+  drawHero(hero.x,groundY+hero.y-1);
+  requestAnimationFrame(frame);
+}
+frame();
+const clock=document.getElementById('clock');
+setInterval(()=>{const n=new Date(),p=v=>String(v).padStart(2,'0');
+  clock.textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());},500);
 </script>
 </body>
 </html>
