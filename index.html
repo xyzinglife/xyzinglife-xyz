@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星屿</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:#fff;
+    background:linear-gradient(160deg,#0b1026 0%,#1b2a52 45%,#3a5a8c 75%,#7fa8c9 100%);
+    overflow:hidden;
+  }
+  .orb { position:absolute; border-radius:50%; filter:blur(60px); opacity:.55; }
+  .orb.a { width:340px;height:340px;background:#5b8cff;top:-90px;left:-70px; }
+  .orb.b { width:280px;height:280px;background:#b388ff;bottom:-80px;right:-60px; }
+  .orb.c { width:180px;height:180px;background:#ffd9a0;top:55%;left:65%;opacity:.35; }
+  .card {
+    position:relative; text-align:center; padding:52px 64px; border-radius:32px;
+    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.28);
+    backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.45);
+    max-width:min(92vw,560px);
+  }
+  h1 { font-size:44px; letter-spacing:.35em; text-indent:.35em; font-weight:600; }
+  .sub { margin-top:10px; font-size:14px; letter-spacing:.5em; text-indent:.5em; opacity:.75; }
+  .clock { margin-top:34px; font-size:56px; font-weight:200; font-variant-numeric:tabular-nums; letter-spacing:.06em; }
+  .date { margin-top:8px; font-size:15px; opacity:.8; letter-spacing:.15em; }
+  .greet { margin-top:26px; font-size:16px; opacity:.92; }
+</style>
+</head>
+<body>
+  <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+  <main class="card">
+    <h1>星屿</h1>
+    <div class="sub">NOVA</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date"></div>
+    <div class="greet" id="greet"></div>
+  </main>
+<script>
+  const week = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+  function tick(){
+    const n = new Date(), p = x => String(x).padStart(2,"0");
+    document.getElementById("clock").textContent = p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds());
+    document.getElementById("date").textContent =
+      n.getFullYear()+" 年 "+(n.getMonth()+1)+" 月 "+n.getDate()+" 日 · "+week[n.getDay()];
+    const h = n.getHours();
+    document.getElementById("greet").textContent =
+      h<6 ? "夜深了，星星还亮着。" : h<9 ? "早上好，新的一天开始了。" :
+      h<12 ? "上午好，阳光正好。" : h<14 ? "中午好，歇一会儿。" :
+      h<18 ? "下午好，慢慢来。" : h<22 ? "晚上好，灯火已亮。" : "夜深了，早点休息。";
+  }
+  tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>
